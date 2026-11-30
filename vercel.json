@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/outputs/mib-oid-viewer.html"
+      "destination": "/mib-oid-viewer.html"
     }
   ],
   "headers": [
