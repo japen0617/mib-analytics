@@ -3,19 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MIB OID 解析工具</title>
+  <title>MIB OID 與 Trap 劇本解析工具</title>
   <style>
     :root {
       color-scheme: light;
       --bg: #f6f7f9;
       --panel: #ffffff;
       --text: #1d2430;
-      --muted: #667085;
-      --line: #d9dee8;
+      --muted: #475467;
+      --line: #d0d5dd;
       --accent: #1463ff;
       --accent-dark: #0b4ed0;
       --danger: #b42318;
+      --success: #067647;
       --chip: #eef4ff;
+      --trap-bg: #fef3f2;
+      --trap-text: #b42318;
       --shadow: 0 10px 24px rgba(16, 24, 40, 0.08);
     }
 
@@ -33,7 +36,7 @@
     }
 
     .app {
-      width: min(1180px, calc(100% - 32px));
+      width: min(1220px, calc(100% - 32px));
       margin: 0 auto;
       padding: 28px 0 40px;
     }
@@ -68,42 +71,84 @@
 
     .controls {
       display: grid;
-      grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) minmax(220px, 360px);
+      grid-template-columns: minmax(210px, 1fr) minmax(210px, 1fr) minmax(240px, 1.3fr);
       gap: 14px;
       padding: 18px;
-      margin-bottom: 18px;
+      margin-bottom: 4px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px 14px;
+    }
+
+    .toggle-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 650;
+      font-size: 14px;
+      color: #1d2430;
+      cursor: pointer;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #f9fafb;
+    }
+
+    .toggle-field input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      margin: 0;
     }
 
     label {
       display: block;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
       color: #344054;
       font-weight: 650;
       font-size: 14px;
     }
 
     input[type="file"],
-    input[type="search"] {
+    input[type="search"],
+    input[type="text"],
+    input[type="number"],
+    select {
       width: 100%;
       min-height: 42px;
-      border: 1px solid var(--line);
+      border: 1px solid #8c95a4;
       border-radius: 8px;
       background: #fff;
       color: var(--text);
       font: inherit;
+      font-size: max(1rem, 1em);
     }
 
     input[type="file"] {
-      padding: 9px 10px;
+      padding: 8px 10px;
+      font-size: 14px;
     }
 
-    input[type="search"] {
-      padding: 9px 12px;
+    input[type="search"],
+    input[type="text"],
+    input[type="number"],
+    select {
+      padding: 8px 12px;
+      font-size: 14px;
     }
 
-    input:focus {
-      outline: 3px solid rgba(20, 99, 255, 0.16);
-      border-color: var(--accent);
+    input:focus-visible,
+    select:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #0b57d0;
+      outline-offset: 2px;
     }
 
     .summary {
@@ -111,7 +156,7 @@
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
-      padding: 0 18px 18px;
+      padding: 0 18px 14px;
       color: var(--muted);
       font-size: 14px;
     }
@@ -125,6 +170,11 @@
       background: var(--chip);
       color: #1849a9;
       font-weight: 650;
+    }
+
+    .chip.trap-chip {
+      background: var(--trap-bg);
+      color: var(--trap-text);
     }
 
     .message {
@@ -150,7 +200,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 760px;
+      min-width: 860px;
     }
 
     th,
@@ -189,13 +239,242 @@
 
     .definition {
       color: #475467;
-      min-width: 300px;
+      min-width: 260px;
     }
 
     .type,
     .source {
       color: #475467;
       white-space: nowrap;
+    }
+
+    .badge-trap {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--trap-bg);
+      color: var(--trap-text);
+      font-weight: 650;
+      font-size: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #f2f4f7;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #055e39;
+      border-color: #055e39;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 650;
+      background: #ecfdf3;
+      color: var(--success);
+      border: 1px solid #abefc6;
+      white-space: nowrap;
+    }
+
+    .listener-panel,
+    .suite-panel {
+      margin-top: 20px;
+      padding: 18px;
+    }
+
+    .listener-header,
+    .suite-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .listener-header h2,
+    .suite-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .suite-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .suite-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .suite-meta-fields {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+      flex: 1 1 380px;
+    }
+
+    .suite-field {
+      min-width: 190px;
+      flex: 1 1 200px;
+    }
+
+    .suite-field input[type="text"],
+    .suite-field select {
+      min-height: 38px;
+    }
+
+    .suite-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .suite-status-bar {
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+
+    .suite-num-input {
+      width: 82px;
+      min-height: 34px;
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+
+    .suite-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-sm {
+      min-height: 30px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .suite-row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .suite-row-disabled {
+      opacity: 0.6;
+    }
+
+    .suite-status-ok {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .suite-status-err {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .suite-status-muted {
+      color: var(--muted);
+    }
+
+    .listener-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .listener-controls input[type="text"] {
+      width: 190px;
+      min-height: 38px;
+    }
+
+    .varbind-list {
+      margin: 0;
+      padding-left: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #344054;
+    }
+
+    .send-options-box {
+      border: 1px solid #abefc6;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #f6fef9;
+    }
+
+    .send-options-box h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--success);
+    }
+
+    .btn-danger-ghost {
+      color: var(--danger);
+      border-color: #fecdca;
+      background: #fff;
+    }
+
+    .btn-danger-ghost:hover {
+      background: #fef3f2;
     }
 
     .empty {
@@ -208,9 +487,173 @@
       display: none;
     }
 
-    @media (max-width: 760px) {
+    /* 原生 Modal Dialog 樣式與背景捲動鎖定規範 */
+    dialog:modal {
+      width: min(960px, calc(100vw - 24px));
+      max-height: calc(100vh - 32px);
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 24px 48px rgba(16, 24, 40, 0.22);
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background-color: rgba(16, 24, 40, 0.52);
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-shell {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 34px);
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      background: #f8fafc;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.3;
+    }
+
+    .dialog-meta {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dialog-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .field-note {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .varbinds-section {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fcfcfd;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .varbind-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .varbind-row {
+      display: grid;
+      grid-template-columns: 1.1fr 1.4fr 0.9fr 1.2fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .enum-hint {
+      font-size: 12px;
+      color: #344054;
+      background: #f2f4f7;
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .enum-hint select {
+      width: auto;
+      min-height: 32px;
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+
+    .json-preview {
+      margin: 0;
+      padding: 14px;
+      border-radius: 8px;
+      background: #101828;
+      color: #e4e7ec;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: auto;
+      max-height: 260px;
+    }
+
+    .dialog-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      border-top: 1px solid var(--line);
+      background: #f8fafc;
+    }
+
+    .status-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--success);
+      min-height: 20px;
+    }
+
+    .status-text.error {
+      color: var(--danger);
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 820px) {
       .app {
-        width: min(100% - 20px, 1180px);
+        width: min(100% - 20px, 1220px);
         padding-top: 18px;
       }
 
@@ -227,8 +670,13 @@
         padding: 14px;
       }
 
+      .filter-bar,
       .summary {
-        padding: 0 14px 14px;
+        padding: 0 14px 12px;
+      }
+
+      .varbind-row {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -237,33 +685,44 @@
   <main class="app">
     <header>
       <div>
-        <h1>MIB OID 解析工具</h1>
-        <p class="subtitle">選取單一 MIB 檔案或整個 MIB 資料夾後，自動解析名稱、類型、定義與完整 numeric OID。</p>
+        <h1>MIB OID 與 Trap 劇本解析工具</h1>
+        <p class="subtitle">離線解析 MIB 檔案的完整 numeric OID，自動過濾 Trap 節點與 OBJECTS 變數，支援匯出 JSON 或透過本機 Go 引擎直接發送測試。</p>
       </div>
+      <span id="webModeBadge" class="mode-badge hidden">已連線至本機 Go 發送引擎</span>
     </header>
 
     <section class="panel" aria-label="MIB parser">
-      <div class="controls">
-        <div>
-          <label for="mibFile">單一 MIB 檔案</label>
-          <input id="mibFile" type="file" accept=".mib,.txt,text/plain">
+      <search>
+        <div class="controls">
+          <div>
+            <label for="mibFile">單一 MIB 檔案</label>
+            <input id="mibFile" type="file" accept=".mib,.txt,text/plain">
+          </div>
+          <div>
+            <label for="mibFolder">整個 MIB 資料夾</label>
+            <input id="mibFolder" type="file" webkitdirectory directory multiple>
+          </div>
+          <div>
+            <label for="searchInput">依名稱或 OID 搜尋</label>
+            <input id="searchInput" type="search" placeholder="例如 iswTrap、LinkDown、5833.2017.8" autocorrect="off" autocapitalize="none" spellcheck="false" disabled>
+          </div>
         </div>
-        <div>
-          <label for="mibFolder">整個 MIB 資料夾</label>
-          <input id="mibFolder" type="file" webkitdirectory directory multiple>
+
+        <div class="filter-bar">
+          <label class="toggle-field" for="trapOnlyToggle">
+            <input id="trapOnlyToggle" type="checkbox" disabled>
+            <span>只顯示 Trap 節點（NOTIFICATION-TYPE / TRAP-TYPE）</span>
+          </label>
+          <span class="chip trap-chip" id="trapCountChip">Trap：0 筆</span>
         </div>
-        <div>
-          <label for="searchInput">依名稱搜尋</label>
-          <input id="searchInput" type="search" placeholder="例如 x440g2、zyxelAaa、summitX460" disabled>
-        </div>
-      </div>
+      </search>
 
       <div class="summary" aria-live="polite">
         <span class="chip" id="totalCount">尚未載入</span>
         <span id="fileInfo">請先選擇 .mib / .txt 檔案，或選擇整個 MIB 資料夾。</span>
       </div>
 
-      <p class="message" id="message">資料夾模式會讀取其中所有 .mib、.MIB、.txt 檔案，並跨檔案解析 IMPORTS 依賴所需的 OID 符號。</p>
+      <p class="message" id="message">資料夾模式會讀取其中所有 .mib、.MIB、.txt 檔案，並跨檔案解析 IMPORTS 依賴與 TEXTUAL-CONVENTION 型態。</p>
 
       <div class="table-wrap hidden" id="tableWrap">
         <table>
@@ -271,18 +730,207 @@
             <tr>
               <th>名稱</th>
               <th>類型</th>
-              <th>定義</th>
+              <th>定義與變數</th>
               <th>完整 OID</th>
               <th>來源檔案</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody id="resultBody"></tbody>
         </table>
       </div>
 
-      <div class="empty hidden" id="emptyState">沒有符合的名稱。</div>
+      <div class="empty hidden" id="emptyState">沒有符合篩選條件的定義。</div>
+    </section>
+
+    <section class="panel suite-panel" id="suitePanel" aria-label="多劇本測試佇列（Suite）">
+      <div class="suite-header">
+        <div class="suite-title-row">
+          <h2>多劇本測試佇列（Suite）</h2>
+          <span class="chip" id="suiteCountChip">佇列：0 筆</span>
+        </div>
+        <div class="field-note">可從上方 MIB 列表組裝多組 Trap 加入佇列，支援匯出／匯入 .suite.json 並以同時併發或依序循序模式批次執行。</div>
+      </div>
+
+      <div class="suite-toolbar">
+        <div class="suite-meta-fields">
+          <div class="suite-field">
+            <label for="suiteNameInput">測試套件名稱</label>
+            <input type="text" id="suiteNameInput" value="自訂多劇本測試套件" autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="suite-field">
+            <label for="suiteModeSelect">執行模式</label>
+            <select id="suiteModeSelect">
+              <option value="parallel" selected>同時併發執行（parallel）</option>
+              <option value="sequential">依序循序執行（sequential）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="suite-actions">
+          <button type="button" class="btn hidden" id="applyListenerSuiteBtn">套用本機監聽位址</button>
+          <button type="button" class="btn" id="exportSuiteBtn">匯出套件 (.suite.json)</button>
+          <button type="button" class="btn" id="importSuiteBtn">匯入套件</button>
+          <input type="file" id="importSuiteInput" accept=".json" class="hidden" aria-label="匯入套件 JSON 檔案">
+          <button type="button" class="btn btn-danger-ghost" id="clearSuiteBtn">清空佇列</button>
+          <button type="button" class="btn btn-success hidden" id="runSuiteBtn">執行全部劇本</button>
+        </div>
+      </div>
+
+      <div id="suiteStatus" class="status-text suite-status-bar" role="status" aria-live="polite"></div>
+
+      <div class="table-wrap" id="suiteTableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>啟用</th>
+              <th>劇本名稱 &amp; Trap OID</th>
+              <th>目標 NMS:Port</th>
+              <th>次數</th>
+              <th>併發</th>
+              <th>延遲 ms</th>
+              <th>執行結果狀態</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="suiteTableBody">
+            <tr>
+              <td colspan="8" class="empty">測試佇列目前為空。請於上方 MIB 列表點擊「組裝劇本」並點選「加入測試佇列」，或點擊「匯入套件」。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel listener-panel hidden" id="listenerPanel" aria-label="本機 Trap 監聽驗證面板">
+      <div class="listener-header">
+        <div>
+          <h2>本機 Trap 監聽驗證面板</h2>
+          <div class="field-note" id="listenerStatusText">監聽器尚未啟動。啟動後可直接將 Trap 目標指向本機監聽位址進行自收驗證。</div>
+        </div>
+        <div class="listener-controls">
+          <label for="listenerAddrInput" style="margin:0;">監聽位址</label>
+          <input type="text" id="listenerAddrInput" value="127.0.0.1:1162" autocorrect="off" autocapitalize="none" spellcheck="false">
+          <button type="button" class="btn btn-success" id="startListenerBtn">啟動監聽</button>
+          <button type="button" class="btn" id="stopListenerBtn" disabled>停止監聽</button>
+          <button type="button" class="btn" id="clearListenerBtn">清除紀錄</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="listenerTableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>接收時間</th>
+              <th>來源</th>
+              <th>Trap OID</th>
+              <th>解碼 VarBinds（RFC 3416）</th>
+            </tr>
+          </thead>
+          <tbody id="listenerLogBody">
+            <tr>
+              <td colspan="5" class="empty">尚未收到任何 SNMP Trap 封包。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
+
+  <dialog id="trapDialog" closedby="any" aria-labelledby="trapDialogTitle">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 class="dialog-title" id="trapDialogTitle">組裝 SNMP Trap JSON 劇本</h1>
+          <p class="dialog-meta" id="trapDialogMeta"></p>
+        </div>
+        <button type="button" class="btn" id="closeDialogTopBtn" aria-label="關閉視窗">關閉</button>
+      </div>
+
+      <form id="trapForm" class="dialog-body" novalidate>
+        <div class="form-grid">
+          <div>
+            <label for="cfgTargetNms">目標 NMS IP（target_nms）</label>
+            <input type="text" id="cfgTargetNms" name="target_nms" value="127.0.0.1" autocorrect="off" autocapitalize="none" spellcheck="false" required autofocus>
+          </div>
+          <div>
+            <label for="cfgTargetPort">目標 Port（target_port）</label>
+            <input type="number" id="cfgTargetPort" name="target_port" value="162" min="1" max="65535" required>
+          </div>
+          <div>
+            <label for="cfgLocalIp">本機綁定來源 IP（local_bind_ip）</label>
+            <input type="text" id="cfgLocalIp" name="local_bind_ip" value="" placeholder="留空由系統自動選擇" autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div>
+            <label for="cfgCommunity">Community（community）</label>
+            <input type="text" id="cfgCommunity" name="community" value="public" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+          </div>
+          <div>
+            <label for="cfgVersion">SNMP 版本（version）</label>
+            <select id="cfgVersion" name="version">
+              <option value="v2c" selected>v2c（SNMPv2c）</option>
+              <option value="v1">v1（SNMPv1）</option>
+            </select>
+          </div>
+          <div>
+            <label for="cfgSysUptime">系統運行時間（sys_uptime, 1/100秒）</label>
+            <input type="number" id="cfgSysUptime" name="sys_uptime" value="123456" min="0" required>
+          </div>
+        </div>
+
+        <div>
+          <label for="cfgTrapOid">Trap OID（trap_oid）</label>
+          <input type="text" id="cfgTrapOid" name="trap_oid" class="oid" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+        </div>
+
+        <section class="varbinds-section" aria-label="Trap VarBinds">
+          <div class="section-head">
+            <h2>關聯變數清單（varbinds）</h2>
+            <button type="button" class="btn" id="addVarBindBtn">+ 新增 VarBind</button>
+          </div>
+          <div id="varbindsContainer"></div>
+        </section>
+
+        <section class="send-options-box hidden" id="liveSendControls" aria-label="即時發送與壓測設定">
+          <div class="section-head" style="margin-bottom: 8px;">
+            <h2>網頁即時發送與併發壓測設定</h2>
+            <button type="button" class="btn" id="applyListenerTargetBtn">套用本機監聽位址</button>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="cfgSendCount">發送次數（count）</label>
+              <input type="number" id="cfgSendCount" value="1" min="1" max="100000">
+            </div>
+            <div>
+              <label for="cfgSendConcurrency">併發數（concurrency）</label>
+              <input type="number" id="cfgSendConcurrency" value="1" min="1" max="500">
+            </div>
+            <div>
+              <label for="cfgSendIntervalMs">間隔毫秒（interval_ms）</label>
+              <input type="number" id="cfgSendIntervalMs" value="0" min="0" max="60000">
+            </div>
+          </div>
+        </section>
+
+        <div>
+          <label for="jsonPreview">JSON 劇本即時預覽（符合 Gemini.md 合約）</label>
+          <pre id="jsonPreview" class="json-preview"></pre>
+        </div>
+      </form>
+
+      <div class="dialog-footer">
+        <span id="dialogStatus" class="status-text" role="status" aria-live="polite"></span>
+        <div class="footer-actions">
+          <button type="button" class="btn" id="addToSuiteBtn">加入測試佇列</button>
+          <button type="button" class="btn btn-success hidden" id="sendTrapBtn">立即發送 Trap</button>
+          <button type="button" class="btn" id="copyJsonBtn">複製 JSON</button>
+          <button type="button" class="btn btn-primary" id="downloadJsonBtn">下載 JSON 劇本</button>
+          <button type="button" class="btn" id="closeDialogBottomBtn">關閉</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <script>
     const BUILTIN_OIDS = {
@@ -290,19 +938,75 @@
       org: [1, 3],
       dod: [1, 3, 6],
       internet: [1, 3, 6, 1],
+      "mib-2": [1, 3, 6, 1, 2, 1],
+      interfaces: [1, 3, 6, 1, 2, 1, 2],
+      ifMIB: [1, 3, 6, 1, 2, 1, 31],
       private: [1, 3, 6, 1, 4],
-      enterprises: [1, 3, 6, 1, 4, 1]
+      enterprises: [1, 3, 6, 1, 4, 1],
+      snmpV2: [1, 3, 6, 1, 6],
+      snmpModules: [1, 3, 6, 1, 6, 3],
+      snmpTraps: [1, 3, 6, 1, 6, 3, 1, 1, 5]
     };
+
+    const BUILTIN_SYNTAX_MAP = {
+      "INTEGER": "Integer",
+      "INTEGER32": "Integer",
+      "TRUTHVALUE": "Integer",
+      "ROWSTATUS": "Integer",
+      "INTERFACEINDEX": "Integer",
+      "INTERFACEINDEXORZERO": "Integer",
+      "PHYSICALINDEX": "Integer",
+      "STORAGETYPE": "Integer",
+      "OCTET STRING": "OctetString",
+      "DISPLAYSTRING": "OctetString",
+      "PHYSADDRESS": "OctetString",
+      "DATEANDTIME": "OctetString",
+      "SNMPADMINSTRING": "OctetString",
+      "TADDRESS": "OctetString",
+      "MACADDRESS": "OctetString",
+      "OBJECT IDENTIFIER": "ObjectIdentifier",
+      "AUTONOMOUSTYPE": "ObjectIdentifier",
+      "IPADDRESS": "IPAddress",
+      "COUNTER32": "Counter32",
+      "COUNTER": "Counter32",
+      "GAUGE32": "Gauge32",
+      "GAUGE": "Gauge32",
+      "UNSIGNED32": "Gauge32",
+      "TIMETICKS": "TimeTicks",
+      "TIMESTAMP": "TimeTicks",
+      "COUNTER64": "Counter64"
+    };
+
+    const SCHEMA_TYPES = [
+      "Integer",
+      "OctetString",
+      "ObjectIdentifier",
+      "IPAddress",
+      "Counter32",
+      "Gauge32",
+      "TimeTicks",
+      "Counter64"
+    ];
 
     const state = {
       entries: [],
       filtered: [],
-      sourceLabel: ""
+      symbolsByName: new Map(),
+      sourceLabel: "",
+      activeTrapEntry: null,
+      draftVarBinds: [],
+      suiteItems: [],
+      webMode: false,
+      listenerRunning: false,
+      listenerAddr: "",
+      listenerTimer: null
     };
 
     const fileInput = document.getElementById("mibFile");
     const folderInput = document.getElementById("mibFolder");
     const searchInput = document.getElementById("searchInput");
+    const trapOnlyToggle = document.getElementById("trapOnlyToggle");
+    const trapCountChip = document.getElementById("trapCountChip");
     const totalCount = document.getElementById("totalCount");
     const fileInfo = document.getElementById("fileInfo");
     const message = document.getElementById("message");
@@ -310,9 +1014,158 @@
     const resultBody = document.getElementById("resultBody");
     const emptyState = document.getElementById("emptyState");
 
+    const webModeBadge = document.getElementById("webModeBadge");
+    const suiteCountChip = document.getElementById("suiteCountChip");
+    const suiteNameInput = document.getElementById("suiteNameInput");
+    const suiteModeSelect = document.getElementById("suiteModeSelect");
+    const applyListenerSuiteBtn = document.getElementById("applyListenerSuiteBtn");
+    const exportSuiteBtn = document.getElementById("exportSuiteBtn");
+    const importSuiteBtn = document.getElementById("importSuiteBtn");
+    const importSuiteInput = document.getElementById("importSuiteInput");
+    const clearSuiteBtn = document.getElementById("clearSuiteBtn");
+    const runSuiteBtn = document.getElementById("runSuiteBtn");
+    const suiteStatus = document.getElementById("suiteStatus");
+    const suiteTableBody = document.getElementById("suiteTableBody");
+
+    const listenerPanel = document.getElementById("listenerPanel");
+    const listenerStatusText = document.getElementById("listenerStatusText");
+    const listenerAddrInput = document.getElementById("listenerAddrInput");
+    const startListenerBtn = document.getElementById("startListenerBtn");
+    const stopListenerBtn = document.getElementById("stopListenerBtn");
+    const clearListenerBtn = document.getElementById("clearListenerBtn");
+    const listenerLogBody = document.getElementById("listenerLogBody");
+
+    const trapDialog = document.getElementById("trapDialog");
+    const trapDialogTitle = document.getElementById("trapDialogTitle");
+    const trapDialogMeta = document.getElementById("trapDialogMeta");
+    const trapForm = document.getElementById("trapForm");
+    const cfgTargetNms = document.getElementById("cfgTargetNms");
+    const cfgTargetPort = document.getElementById("cfgTargetPort");
+    const cfgLocalIp = document.getElementById("cfgLocalIp");
+    const cfgCommunity = document.getElementById("cfgCommunity");
+    const cfgVersion = document.getElementById("cfgVersion");
+    const cfgSysUptime = document.getElementById("cfgSysUptime");
+    const cfgTrapOid = document.getElementById("cfgTrapOid");
+    const varbindsContainer = document.getElementById("varbindsContainer");
+    const jsonPreview = document.getElementById("jsonPreview");
+    const dialogStatus = document.getElementById("dialogStatus");
+    const addVarBindBtn = document.getElementById("addVarBindBtn");
+    const liveSendControls = document.getElementById("liveSendControls");
+    const applyListenerTargetBtn = document.getElementById("applyListenerTargetBtn");
+    const cfgSendCount = document.getElementById("cfgSendCount");
+    const cfgSendConcurrency = document.getElementById("cfgSendConcurrency");
+    const cfgSendIntervalMs = document.getElementById("cfgSendIntervalMs");
+    const addToSuiteBtn = document.getElementById("addToSuiteBtn");
+    const sendTrapBtn = document.getElementById("sendTrapBtn");
+    const copyJsonBtn = document.getElementById("copyJsonBtn");
+    const downloadJsonBtn = document.getElementById("downloadJsonBtn");
+    const closeDialogTopBtn = document.getElementById("closeDialogTopBtn");
+    const closeDialogBottomBtn = document.getElementById("closeDialogBottomBtn");
+
     fileInput.addEventListener("change", handleFileSelect);
     folderInput.addEventListener("change", handleFolderSelect);
-    searchInput.addEventListener("input", applySearch);
+    searchInput.addEventListener("input", applyFilters);
+    trapOnlyToggle.addEventListener("change", applyFilters);
+
+    startListenerBtn.addEventListener("click", handleStartListener);
+    stopListenerBtn.addEventListener("click", handleStopListener);
+    clearListenerBtn.addEventListener("click", handleClearListener);
+    applyListenerTargetBtn.addEventListener("click", applyListenerAddressToForm);
+    addToSuiteBtn.addEventListener("click", handleAddToSuite);
+    sendTrapBtn.addEventListener("click", handleSendTrap);
+
+    applyListenerSuiteBtn.addEventListener("click", applyListenerAddressToSuite);
+    exportSuiteBtn.addEventListener("click", handleExportSuite);
+    importSuiteBtn.addEventListener("click", () => importSuiteInput.click());
+    importSuiteInput.addEventListener("change", handleImportSuite);
+    clearSuiteBtn.addEventListener("click", handleClearSuite);
+    runSuiteBtn.addEventListener("click", handleRunSuite);
+
+    renderSuiteTable();
+    detectWebBackend();
+
+    addVarBindBtn.addEventListener("click", () => {
+      state.draftVarBinds.push({
+        name: "customVar",
+        oid: ".1.3.6.1.4.1",
+        type: "OctetString",
+        value: "test",
+        enums: []
+      });
+      renderVarBindEditors();
+      updateJsonPreview();
+    });
+
+    [cfgTargetNms, cfgTargetPort, cfgLocalIp, cfgCommunity, cfgVersion, cfgSysUptime, cfgTrapOid].forEach((el) => {
+      el.addEventListener("input", updateJsonPreview);
+      el.addEventListener("change", updateJsonPreview);
+    });
+
+    copyJsonBtn.addEventListener("click", async () => {
+      const result = buildPayloadObject();
+      if (!result.ok) {
+        setDialogStatus(result.error, true);
+        return;
+      }
+      const text = JSON.stringify(result.payload, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        setDialogStatus("已複製 JSON 劇本到剪貼簿。", false);
+      } catch (err) {
+        setDialogStatus(`複製失敗：${err.message || err}`, true);
+      }
+    });
+
+    downloadJsonBtn.addEventListener("click", () => {
+      const result = buildPayloadObject();
+      if (!result.ok) {
+        setDialogStatus(result.error, true);
+        return;
+      }
+      const text = JSON.stringify(result.payload, null, 2) + "\n";
+      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const baseName = (state.activeTrapEntry && state.activeTrapEntry.name) || "trap_script";
+      a.href = url;
+      a.download = `${baseName}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setDialogStatus(`已下載 ${baseName}.json。`, false);
+    });
+
+    closeDialogTopBtn.addEventListener("click", () => trapDialog.close());
+    closeDialogBottomBtn.addEventListener("click", () => trapDialog.close());
+
+    trapDialog.addEventListener("close", () => {
+      trapDialog.returnValue = "";
+      setDialogStatus("", false);
+    });
+
+    // Safari 等尚未支援 dialog closedby="any" 屬性的瀏覽器補齊輕觸背景關閉
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const isOutsideDialog = (event, dialog) => {
+        const rect = dialog.getBoundingClientRect();
+        return (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        );
+      };
+      let pressedOutside = false;
+      trapDialog.addEventListener("pointerdown", (event) => {
+        pressedOutside = isOutsideDialog(event, trapDialog);
+      });
+      trapDialog.addEventListener("pointerup", (event) => {
+        if (pressedOutside && isOutsideDialog(event, trapDialog)) {
+          trapDialog.close();
+        }
+        pressedOutside = false;
+      });
+    }
 
     async function handleFileSelect(event) {
       const file = event.target.files && event.target.files[0];
@@ -348,31 +1201,37 @@
     }
 
     function loadEntries(mibFiles, loadedText) {
-      const entries = parseMibFiles(mibFiles);
+      const parsed = parseMibFiles(mibFiles);
+      const entries = parsed.entries;
 
       state.entries = entries;
-      state.filtered = entries;
+      state.symbolsByName = parsed.symbolsByName;
       state.sourceLabel = loadedText;
+
+      const trapCount = entries.filter(isTrapEntry).length;
+      trapCountChip.textContent = `Trap：${trapCount} 筆`;
+
       searchInput.value = "";
       searchInput.disabled = entries.length === 0;
+      trapOnlyToggle.disabled = entries.length === 0;
+      trapOnlyToggle.checked = trapCount > 0 && entries.length > 0 && trapOnlyToggle.checked;
 
       fileInfo.textContent = loadedText;
-      totalCount.textContent = `共 ${entries.length} 筆`;
 
       if (mibFiles.length === 0) {
         showMessage("沒有找到 .mib、.MIB 或 .txt 檔案。", true);
-        render();
+        applyFilters();
         return;
       }
 
       if (entries.length === 0) {
         showMessage("沒有解析到可展開完整 OID 的 MIB 定義。請確認已包含相依的 base/SMI MIB 檔。", true);
-        render();
+        applyFilters();
         return;
       }
 
-      showMessage(`解析完成。已跨 ${mibFiles.length} 個檔案建立符號表，可用名稱搜尋篩選 ${entries.length} 筆資料。`, false);
-      render();
+      showMessage(`解析完成。共 ${entries.length} 筆定義（含 ${trapCount} 個 Trap 節點）。可勾選「只顯示 Trap 節點」並點擊「組裝劇本」。`, false);
+      applyFilters();
     }
 
     async function readMibFiles(files) {
@@ -404,12 +1263,16 @@
     function resetView(text) {
       state.entries = [];
       state.filtered = [];
+      state.symbolsByName = new Map();
       state.sourceLabel = "";
       searchInput.value = "";
       searchInput.disabled = true;
+      trapOnlyToggle.checked = false;
+      trapOnlyToggle.disabled = true;
+      trapCountChip.textContent = "Trap：0 筆";
       totalCount.textContent = "尚未載入";
       fileInfo.textContent = text;
-      showMessage("資料夾模式會讀取其中所有 .mib、.MIB、.txt 檔案，並跨檔案解析 IMPORTS 依賴所需的 OID 符號。", false);
+      showMessage("資料夾模式會讀取其中所有 .mib、.MIB、.txt 檔案，並跨檔案解析 IMPORTS 依賴與 TEXTUAL-CONVENTION 型態。", false);
       render();
     }
 
@@ -418,46 +1281,106 @@
       message.classList.toggle("error", Boolean(isError));
     }
 
-    function applySearch() {
+    function isTrapEntry(entry) {
+      return entry.type === "NOTIFICATION-TYPE" || entry.type === "TRAP-TYPE";
+    }
+
+    function applyFilters() {
       const keyword = searchInput.value.trim().toLowerCase();
-      state.filtered = keyword
-        ? state.entries.filter((entry) => entry.name.toLowerCase().includes(keyword))
-        : state.entries.slice();
+      const trapOnly = trapOnlyToggle.checked;
+
+      state.filtered = state.entries.filter((entry) => {
+        if (trapOnly && !isTrapEntry(entry)) {
+          return false;
+        }
+        if (!keyword) {
+          return true;
+        }
+        return (
+          entry.name.toLowerCase().includes(keyword) ||
+          entry.oid.toLowerCase().includes(keyword) ||
+          entry.definition.toLowerCase().includes(keyword)
+        );
+      });
 
       const shown = state.filtered.length;
-      totalCount.textContent = keyword
-        ? `顯示 ${shown} / ${state.entries.length} 筆`
-        : `共 ${state.entries.length} 筆`;
+      if (state.entries.length === 0) {
+        totalCount.textContent = "尚未載入";
+      } else if (keyword || trapOnly) {
+        totalCount.textContent = `顯示 ${shown} / ${state.entries.length} 筆`;
+      } else {
+        totalCount.textContent = `共 ${state.entries.length} 筆`;
+      }
 
       render();
     }
 
     function parseMibFiles(mibFiles) {
-      const symbols = new Map(Object.entries(BUILTIN_OIDS));
+      const oidSymbols = new Map(Object.entries(BUILTIN_OIDS));
+      const textualConventions = parseTextualConventions(mibFiles);
       const declarations = [];
       const definitions = [];
 
       for (const file of mibFiles) {
         const lines = file.text.replace(/\r\n?/g, "\n").split("\n");
         for (let index = 0; index < lines.length; index += 1) {
+          // 1) 標準 SNMPv2 / SMIv2 OID 定義：::= { parent id }
           const assignment = lines[index].match(/::=\s*\{\s*([A-Za-z][\w-]*)\s+(\d+)\s*\}/);
-          if (!assignment) {
+          if (assignment) {
+            const declaration = readDeclaration(lines, index);
+            if (!declaration) {
+              continue;
+            }
+
+            const declType = normalizeType(declaration.type);
+            const syntaxInfo = declType === "OBJECT-TYPE"
+              ? readSyntaxInfo(lines, declaration.startIndex, index, textualConventions)
+              : null;
+            const objectsList = declType === "NOTIFICATION-TYPE"
+              ? readBracedList(lines, declaration.startIndex, index, "OBJECTS")
+              : [];
+
+            declarations.push({
+              name: declaration.name,
+              type: declType,
+              parent: assignment[1],
+              id: Number(assignment[2]),
+              isTrapType: false,
+              definition: readDescription(lines, index) || readFollowingComments(lines, index + 1),
+              source: file.path,
+              syntaxInfo,
+              objectsList
+            });
             continue;
           }
 
-          const declaration = readDeclaration(lines, index);
-          if (!declaration) {
-            continue;
-          }
+          // 2) SNMPv1 TRAP-TYPE 定義：::= <number>
+          const v1TrapAssign = lines[index].match(/^\s*::=\s*(\d+)\s*(?:--.*)?$/);
+          if (v1TrapAssign) {
+            const declaration = readDeclaration(lines, index);
+            if (!declaration || normalizeType(declaration.type) !== "TRAP-TYPE") {
+              continue;
+            }
+            const enterpriseName = readEnterpriseName(lines, declaration.startIndex, index);
+            if (!enterpriseName) {
+              continue;
+            }
+            const variablesList = readBracedList(lines, declaration.startIndex, index, "VARIABLES");
 
-          declarations.push({
-            name: declaration.name,
-            type: normalizeType(declaration.type),
-            parent: assignment[1],
-            id: Number(assignment[2]),
-            definition: readDescription(lines, index) || readFollowingComments(lines, index + 1),
-            source: file.path
-          });
+            declarations.push({
+              name: declaration.name,
+              type: "TRAP-TYPE",
+              parent: enterpriseName,
+              id: Number(v1TrapAssign[1]),
+              isTrapType: true,
+              enterpriseName,
+              specificTrap: Number(v1TrapAssign[1]),
+              definition: readDescription(lines, index) || readFollowingComments(lines, index + 1),
+              source: file.path,
+              syntaxInfo: null,
+              objectsList: variablesList
+            });
+          }
         }
       }
 
@@ -468,13 +1391,23 @@
 
         for (let index = unresolved.length - 1; index >= 0; index -= 1) {
           const item = unresolved[index];
-          const parentOid = symbols.get(item.parent);
+          const parentOid = oidSymbols.get(item.parent);
           if (!parentOid) {
             continue;
           }
 
-          const oidParts = parentOid.concat(item.id);
-          symbols.set(item.name, oidParts);
+          let oidParts;
+          if (item.isTrapType) {
+            // RFC 2576 SNMPv1 TRAP-TYPE 轉 SNMPv2 Trap OID：enterprise.0.specificTrap
+            oidParts = item.parent === "snmpTraps"
+              ? parentOid.concat(item.id)
+              : parentOid.concat(0, item.id);
+            item.enterpriseOid = `.${parentOid.join(".")}`;
+          } else {
+            oidParts = parentOid.concat(item.id);
+            oidSymbols.set(item.name, oidParts);
+          }
+
           item.oid = `.${oidParts.join(".")}`;
           definitions.push(item);
           unresolved.splice(index, 1);
@@ -482,39 +1415,197 @@
         }
       }
 
-      return definitions
+      const symbolsByName = new Map();
+      for (const def of definitions) {
+        symbolsByName.set(def.name, def);
+      }
+
+      const visibleEntries = definitions
         .filter((entry) => shouldDisplayType(entry.type))
         .sort((a, b) => a.oid.localeCompare(b.oid, undefined, { numeric: true }));
+
+      return {
+        entries: visibleEntries,
+        symbolsByName
+      };
     }
+
+    function parseTextualConventions(mibFiles) {
+      const map = new Map();
+      for (const file of mibFiles) {
+        const cleanText = stripComments(file.text);
+        const tcRegex = /\b([A-Za-z][\w-]*)\s*::=\s*TEXTUAL-CONVENTION[\s\S]*?\bSYNTAX\s+([^\r\n{]+(?:\s*\{[\s\S]*?\})?)/gi;
+        let match;
+        while ((match = tcRegex.exec(cleanText)) !== null) {
+          const tcName = match[1];
+          const syntaxBlock = match[2].trim();
+          map.set(tcName, parseSyntaxBlock(syntaxBlock));
+        }
+      }
+      return map;
+    }
+
+    function stripComments(text) {
+      return text
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map((line) => {
+          // 僅移除不在引號內的 -- 註解
+          let inQuotes = false;
+          for (let i = 0; i < line.length - 1; i += 1) {
+            if (line[i] === '"') {
+              inQuotes = !inQuotes;
+            } else if (!inQuotes && line[i] === "-" && line[i + 1] === "-") {
+              return line.slice(0, i);
+            }
+          }
+          return line;
+        })
+        .join("\n");
+    }
+
+    const SMI_CLAUSE_KEYWORDS = new Set([
+      "SYNTAX",
+      "DESCRIPTION",
+      "STATUS",
+      "MAX-ACCESS",
+      "ACCESS",
+      "OBJECTS",
+      "VARIABLES",
+      "INDEX",
+      "AUGMENTS",
+      "DEFVAL",
+      "REFERENCE",
+      "UNITS",
+      "DISPLAY-HINT",
+      "ENTERPRISE",
+      "IMPORTS",
+      "EXPORTS",
+      "REVISION",
+      "ORGANIZATION",
+      "CONTACT-INFO",
+      "LAST-UPDATED"
+    ]);
 
     function readDeclaration(lines, assignmentIndex) {
       const sameLine = lines[assignmentIndex].slice(0, lines[assignmentIndex].indexOf("::=")).trim();
-      const sameLineMatch = sameLine.match(/^([A-Za-z][\w-]*)\s+(MODULE-IDENTITY|OBJECT\s+IDENTIFIER|OBJECT-IDENTITY|OBJECT-TYPE|NOTIFICATION-TYPE)\b/i);
-      if (sameLineMatch) {
+      const sameLineMatch = sameLine.match(/^([A-Za-z][\w-]*)\s+(MODULE-IDENTITY|OBJECT\s+IDENTIFIER|OBJECT-IDENTITY|OBJECT-TYPE|NOTIFICATION-TYPE|TRAP-TYPE)\b/i);
+      if (sameLineMatch && !SMI_CLAUSE_KEYWORDS.has(sameLineMatch[1].toUpperCase())) {
         return {
           name: sameLineMatch[1],
-          type: sameLineMatch[2].trim()
+          type: sameLineMatch[2].trim(),
+          startIndex: assignmentIndex
         };
       }
 
-      for (let index = assignmentIndex - 1; index >= 0; index -= 1) {
+      for (let index = assignmentIndex - 1; index >= 0 && index >= assignmentIndex - 140; index -= 1) {
         const trimmed = lines[index].trim();
         if (!trimmed || trimmed.startsWith("--")) {
           continue;
         }
-
-        const match = trimmed.match(/^([A-Za-z][\w-]*)\s+(MODULE-IDENTITY|OBJECT\s+IDENTIFIER|OBJECT-IDENTITY|OBJECT-TYPE|NOTIFICATION-TYPE)\b/i);
-        if (match) {
-          return {
-            name: match[1],
-            type: match[2].trim()
-          };
+        if (trimmed.includes("::=")) {
+          break;
         }
 
-        continue;
+        const match = trimmed.match(/^([A-Za-z][\w-]*)\s+(MODULE-IDENTITY|OBJECT\s+IDENTIFIER|OBJECT-IDENTITY|OBJECT-TYPE|NOTIFICATION-TYPE|TRAP-TYPE)\b/i);
+        if (match && !SMI_CLAUSE_KEYWORDS.has(match[1].toUpperCase())) {
+          return {
+            name: match[1],
+            type: match[2].trim(),
+            startIndex: index
+          };
+        }
       }
 
       return null;
+    }
+
+    function readSyntaxInfo(lines, startIndex, assignmentIndex, textualConventions) {
+      const sliceText = stripComments(lines.slice(startIndex, assignmentIndex + 1).join("\n"));
+      const syntaxMatch = sliceText.match(/\bSYNTAX\s+([\s\S]*?)(?=\b(?:UNITS|MAX-ACCESS|ACCESS|STATUS|DESCRIPTION|REFERENCE|INDEX|DEFVAL|::=)\b)/i);
+      if (!syntaxMatch) {
+        return { schemaType: "OctetString", raw: "未知", enums: [] };
+      }
+
+      const rawBlock = syntaxMatch[1].replace(/\s+/g, " ").trim();
+      const parsed = parseSyntaxBlock(rawBlock);
+      return resolveSyntaxInfo(parsed, textualConventions, 0);
+    }
+
+    function parseSyntaxBlock(rawBlock) {
+      const enums = [];
+      const braceMatch = rawBlock.match(/\{([\s\S]*)\}/);
+      if (braceMatch) {
+        const enumRegex = /([A-Za-z][\w-]*)\s*\(\s*(-?\d+)\s*\)/g;
+        let em;
+        while ((em = enumRegex.exec(braceMatch[1])) !== null) {
+          enums.push({ label: em[1], value: Number(em[2]) });
+        }
+      }
+
+      const head = rawBlock
+        .replace(/\{[\s\S]*\}/g, "")
+        .replace(/\([\s\S]*\)/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      return { head, raw: rawBlock, enums };
+    }
+
+    function resolveSyntaxInfo(parsed, textualConventions, depth) {
+      if (depth > 4) {
+        return { schemaType: "OctetString", raw: parsed.raw, enums: parsed.enums };
+      }
+
+      const upper = parsed.head.toUpperCase();
+      if (BUILTIN_SYNTAX_MAP[upper]) {
+        return {
+          schemaType: BUILTIN_SYNTAX_MAP[upper],
+          raw: parsed.raw,
+          enums: parsed.enums
+        };
+      }
+
+      const tc = textualConventions.get(parsed.head);
+      if (tc) {
+        const resolved = resolveSyntaxInfo(tc, textualConventions, depth + 1);
+        return {
+          schemaType: resolved.schemaType,
+          raw: `${parsed.head} (${resolved.raw})`,
+          enums: parsed.enums.length > 0 ? parsed.enums : resolved.enums
+        };
+      }
+
+      if (upper.includes("OCTET STRING")) {
+        return { schemaType: "OctetString", raw: parsed.raw, enums: parsed.enums };
+      }
+      if (upper.includes("INTEGER")) {
+        return { schemaType: "Integer", raw: parsed.raw, enums: parsed.enums };
+      }
+      if (upper.includes("OBJECT IDENTIFIER")) {
+        return { schemaType: "ObjectIdentifier", raw: parsed.raw, enums: parsed.enums };
+      }
+
+      return { schemaType: "OctetString", raw: parsed.raw, enums: parsed.enums };
+    }
+
+    function readBracedList(lines, startIndex, assignmentIndex, keyword) {
+      const sliceText = stripComments(lines.slice(startIndex, assignmentIndex + 1).join("\n"));
+      const regex = new RegExp(`\\b${keyword}\\s*\\{([\\s\\S]*?)\\}`, "i");
+      const match = sliceText.match(regex);
+      if (!match) {
+        return [];
+      }
+      return match[1]
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    function readEnterpriseName(lines, startIndex, assignmentIndex) {
+      const sliceText = stripComments(lines.slice(startIndex, assignmentIndex + 1).join("\n"));
+      const match = sliceText.match(/\bENTERPRISE\s+([A-Za-z][\w-]*)/i);
+      return match ? match[1] : "";
     }
 
     function normalizeType(type) {
@@ -527,17 +1618,22 @@
         "OBJECT IDENTIFIER",
         "OBJECT-IDENTITY",
         "OBJECT-TYPE",
-        "NOTIFICATION-TYPE"
+        "NOTIFICATION-TYPE",
+        "TRAP-TYPE"
       ].includes(type);
     }
 
     function readDescription(lines, assignmentIndex) {
       for (let index = assignmentIndex; index >= 0 && index >= assignmentIndex - 80; index -= 1) {
-        if (lines[index].trim() !== "DESCRIPTION") {
+        const trimmed = lines[index].trim();
+        if (!trimmed.startsWith("DESCRIPTION")) {
           continue;
         }
 
-        const block = readQuotedBlock(lines, index + 1);
+        const inlineQuote = trimmed.indexOf('"');
+        const block = inlineQuote !== -1
+          ? readQuotedBlock(lines, index)
+          : readQuotedBlock(lines, index + 1);
         if (block) {
           return block;
         }
@@ -553,7 +1649,7 @@
       for (let index = startIndex; index < lines.length; index += 1) {
         let line = lines[index].trim();
         if (!started) {
-          const quoteIndex = line.indexOf("\"");
+          const quoteIndex = line.indexOf('"');
           if (quoteIndex === -1) {
             continue;
           }
@@ -561,7 +1657,7 @@
           line = line.slice(quoteIndex + 1);
         }
 
-        const endIndex = line.indexOf("\"");
+        const endIndex = line.indexOf('"');
         if (endIndex !== -1) {
           parts.push(line.slice(0, endIndex).trim());
           break;
@@ -614,10 +1710,46 @@
       for (const entry of state.filtered) {
         const row = document.createElement("tr");
         row.appendChild(createCell(entry.name, "name"));
-        row.appendChild(createCell(entry.type, "type"));
-        row.appendChild(createCell(entry.definition, "definition"));
+
+        const typeCell = document.createElement("td");
+        typeCell.className = "type";
+        if (isTrapEntry(entry)) {
+          const badge = document.createElement("span");
+          badge.className = "badge-trap";
+          badge.textContent = entry.type;
+          typeCell.appendChild(badge);
+        } else {
+          typeCell.textContent = entry.type;
+        }
+        row.appendChild(typeCell);
+
+        const defCell = document.createElement("td");
+        defCell.className = "definition";
+        defCell.textContent = entry.definition;
+        if (isTrapEntry(entry) && entry.objectsList.length > 0) {
+          const varsHint = document.createElement("div");
+          varsHint.className = "field-note";
+          varsHint.textContent = `變數 (${entry.objectsList.length})：${entry.objectsList.join(", ")}`;
+          defCell.appendChild(varsHint);
+        }
+        row.appendChild(defCell);
+
         row.appendChild(createCell(entry.oid, "oid"));
         row.appendChild(createCell(entry.source, "source"));
+
+        const actionCell = document.createElement("td");
+        if (isTrapEntry(entry)) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-primary";
+          btn.textContent = "組裝劇本";
+          btn.addEventListener("click", () => openTrapBuilder(entry));
+          actionCell.appendChild(btn);
+        } else {
+          actionCell.textContent = "-";
+        }
+        row.appendChild(actionCell);
+
         fragment.appendChild(row);
       }
 
@@ -631,6 +1763,1033 @@
       cell.className = className;
       cell.textContent = text;
       return cell;
+    }
+
+    function openTrapBuilder(entry) {
+      state.activeTrapEntry = entry;
+      trapDialogTitle.textContent = `${entry.name} 劇本組裝`;
+      trapDialogMeta.textContent = `${entry.type}｜${entry.oid}｜${entry.definition}`;
+
+      cfgVersion.value = entry.isTrapType ? "v1" : "v2c";
+      cfgTrapOid.value = entry.oid;
+      if (state.webMode && state.listenerRunning && state.listenerAddr) {
+        applyListenerAddressToForm();
+      }
+
+      state.draftVarBinds = entry.objectsList.map((objName) => {
+        const objDef = state.symbolsByName.get(objName);
+        if (!objDef) {
+          return {
+            name: objName,
+            oid: "",
+            type: "OctetString",
+            value: "",
+            enums: [],
+            syntaxRaw: "未解析到物件定義"
+          };
+        }
+        const schemaType = (objDef.syntaxInfo && objDef.syntaxInfo.schemaType) || "OctetString";
+        const enums = (objDef.syntaxInfo && objDef.syntaxInfo.enums) || [];
+        return {
+          name: objDef.name,
+          oid: objDef.oid,
+          type: schemaType,
+          value: suggestDefaultValue(objDef.name, schemaType, enums),
+          enums,
+          syntaxRaw: (objDef.syntaxInfo && objDef.syntaxInfo.raw) || ""
+        };
+      });
+
+      renderVarBindEditors();
+      updateJsonPreview();
+      setDialogStatus("", false);
+      trapDialog.showModal();
+    }
+
+    function suggestDefaultValue(name, schemaType, enums) {
+      if (enums && enums.length > 0) {
+        return String(enums[0].value);
+      }
+      const lowerName = name.toLowerCase();
+      switch (schemaType) {
+        case "Integer":
+        case "Counter32":
+        case "Gauge32":
+        case "TimeTicks":
+        case "Counter64":
+          return "1";
+        case "IPAddress":
+          return "192.168.10.101";
+        case "ObjectIdentifier":
+          return ".1.3.6.1.4.1.5833";
+        case "OctetString":
+        default:
+          if (lowerName.includes("time")) {
+            return "2026-11-30 16:00:00";
+          }
+          if (lowerName.includes("name") || lowerName.includes("user")) {
+            return "admin";
+          }
+          return "sample-value";
+      }
+    }
+
+    function renderVarBindEditors() {
+      varbindsContainer.textContent = "";
+
+      if (state.draftVarBinds.length === 0) {
+        const emptyMsg = document.createElement("p");
+        emptyMsg.className = "field-note";
+        emptyMsg.textContent = "此 Trap 未宣告 OBJECTS 關聯變數，可直接匯出或點擊「+ 新增 VarBind」。";
+        varbindsContainer.appendChild(emptyMsg);
+        return;
+      }
+
+      state.draftVarBinds.forEach((vb, index) => {
+        const card = document.createElement("div");
+        card.className = "varbind-card";
+
+        const row = document.createElement("div");
+        row.className = "varbind-row";
+
+        const nameId = `vb-name-${index}`;
+        const oidId = `vb-oid-${index}`;
+        const typeId = `vb-type-${index}`;
+        const valId = `vb-val-${index}`;
+
+        row.appendChild(createInputField(nameId, "變數名稱", vb.name, (val) => {
+          vb.name = val;
+          updateJsonPreview();
+        }));
+
+        row.appendChild(createInputField(oidId, "OID", vb.oid, (val) => {
+          vb.oid = val;
+          updateJsonPreview();
+        }, "oid"));
+
+        const typeWrap = document.createElement("div");
+        const typeLabel = document.createElement("label");
+        typeLabel.setAttribute("for", typeId);
+        typeLabel.textContent = "型態";
+        const typeSelect = document.createElement("select");
+        typeSelect.id = typeId;
+        SCHEMA_TYPES.forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = t;
+          opt.textContent = t;
+          if (t === vb.type) {
+            opt.selected = true;
+          }
+          typeSelect.appendChild(opt);
+        });
+        typeSelect.addEventListener("change", (e) => {
+          vb.type = e.target.value;
+          updateJsonPreview();
+        });
+        typeWrap.appendChild(typeLabel);
+        typeWrap.appendChild(typeSelect);
+        row.appendChild(typeWrap);
+
+        const valField = createInputField(valId, "測試值（value）", vb.value, (val) => {
+          vb.value = val;
+          updateJsonPreview();
+        });
+        row.appendChild(valField);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn btn-danger-ghost";
+        removeBtn.textContent = "移除";
+        removeBtn.addEventListener("click", () => {
+          state.draftVarBinds.splice(index, 1);
+          renderVarBindEditors();
+          updateJsonPreview();
+        });
+        row.appendChild(removeBtn);
+
+        card.appendChild(row);
+
+        if ((vb.enums && vb.enums.length > 0) || vb.syntaxRaw) {
+          const hint = document.createElement("div");
+          hint.className = "enum-hint";
+
+          if (vb.syntaxRaw) {
+            const syntaxText = document.createElement("span");
+            syntaxText.textContent = `MIB SYNTAX：${vb.syntaxRaw}`;
+            hint.appendChild(syntaxText);
+          }
+
+          if (vb.enums && vb.enums.length > 0) {
+            const enumLabel = document.createElement("label");
+            const enumSelectId = `vb-enum-${index}`;
+            enumLabel.setAttribute("for", enumSelectId);
+            enumLabel.style.marginBottom = "0";
+            enumLabel.textContent = "快速選擇枚舉：";
+
+            const enumSelect = document.createElement("select");
+            enumSelect.id = enumSelectId;
+            vb.enums.forEach((em) => {
+              const opt = document.createElement("option");
+              opt.value = String(em.value);
+              opt.textContent = `${em.label} (${em.value})`;
+              if (String(em.value) === String(vb.value)) {
+                opt.selected = true;
+              }
+              enumSelect.appendChild(opt);
+            });
+            enumSelect.addEventListener("change", (e) => {
+              vb.value = e.target.value;
+              const valInput = document.getElementById(valId);
+              if (valInput) {
+                valInput.value = vb.value;
+              }
+              updateJsonPreview();
+            });
+            hint.appendChild(enumLabel);
+            hint.appendChild(enumSelect);
+          }
+
+          card.appendChild(hint);
+        }
+
+        varbindsContainer.appendChild(card);
+      });
+    }
+
+    function createInputField(id, labelText, initialValue, onInput, extraClass = "") {
+      const wrap = document.createElement("div");
+      const label = document.createElement("label");
+      label.setAttribute("for", id);
+      label.textContent = labelText;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.id = id;
+      input.value = initialValue;
+      input.autocorrect = "off";
+      input.autocapitalize = "none";
+      input.spellcheck = false;
+      if (extraClass) {
+        input.className = extraClass;
+      }
+      input.addEventListener("input", (e) => onInput(e.target.value));
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      return wrap;
+    }
+
+    function buildPayloadObject() {
+      const targetNms = cfgTargetNms.value.trim();
+      const targetPort = Number(cfgTargetPort.value);
+      const localBindIp = cfgLocalIp.value.trim();
+      const community = cfgCommunity.value.trim();
+      const version = cfgVersion.value;
+      const sysUptime = Number(cfgSysUptime.value);
+      const trapOid = cfgTrapOid.value.trim();
+
+      if (!targetNms) {
+        return { ok: false, error: "target_nms 不可為空。" };
+      }
+      if (!Number.isInteger(targetPort) || targetPort < 1 || targetPort > 65535) {
+        return { ok: false, error: "target_port 必須為 1 ~ 65535 的整數。" };
+      }
+      if (!community) {
+        return { ok: false, error: "community 不可為空。" };
+      }
+      if (!Number.isInteger(sysUptime) || sysUptime < 0 || sysUptime > 4294967295) {
+        return { ok: false, error: "sys_uptime 必須為 0 ~ 4294967295 的整數。" };
+      }
+      if (!trapOid) {
+        return { ok: false, error: "trap_oid 不可為空。" };
+      }
+
+      const varbinds = [];
+      for (let i = 0; i < state.draftVarBinds.length; i += 1) {
+        const vb = state.draftVarBinds[i];
+        const oid = vb.oid.trim();
+        if (!oid) {
+          return { ok: false, error: `第 ${i + 1} 筆 VarBind（${vb.name}）OID 不可為空。` };
+        }
+        const converted = convertTypedValue(vb.type, vb.value);
+        if (!converted.ok) {
+          return { ok: false, error: `第 ${i + 1} 筆 VarBind（${vb.name}）：${converted.error}` };
+        }
+        varbinds.push({
+          name: vb.name.trim(),
+          oid,
+          type: vb.type,
+          value: converted.value
+        });
+      }
+
+      const payload = {
+        target_nms: targetNms,
+        target_port: targetPort,
+        local_bind_ip: localBindIp,
+        community,
+        version,
+        sys_uptime: sysUptime,
+        trap_oid: trapOid,
+        varbinds
+      };
+
+      if (version === "v1" && state.activeTrapEntry && state.activeTrapEntry.isTrapType) {
+        payload.enterprise = state.activeTrapEntry.enterpriseOid || trapOid;
+        payload.generic_trap = 6;
+        payload.specific_trap = state.activeTrapEntry.specificTrap || 1;
+      }
+
+      return { ok: true, payload };
+    }
+
+    function convertTypedValue(type, rawValue) {
+      const str = String(rawValue ?? "").trim();
+      switch (type) {
+        case "Integer": {
+          if (!/^-?\d+$/.test(str)) {
+            return { ok: false, error: "Integer 必須為整數。" };
+          }
+          const num = Number(str);
+          if (!Number.isSafeInteger(num) || num < -2147483648 || num > 2147483647) {
+            return { ok: false, error: "Integer 超出 32 位元有號整數範圍。" };
+          }
+          return { ok: true, value: num };
+        }
+        case "Counter32":
+        case "Gauge32":
+        case "TimeTicks": {
+          if (!/^\d+$/.test(str)) {
+            return { ok: false, error: `${type} 必須為非負整數。` };
+          }
+          const num = Number(str);
+          if (!Number.isSafeInteger(num) || num < 0 || num > 4294967295) {
+            return { ok: false, error: `${type} 超出 uint32 範圍（0 ~ 4294967295）。` };
+          }
+          return { ok: true, value: num };
+        }
+        case "Counter64": {
+          if (!/^\d+$/.test(str)) {
+            return { ok: false, error: "Counter64 必須為非負整數。" };
+          }
+          const num = Number(str);
+          if (!Number.isSafeInteger(num)) {
+            // 若超過 JS Number 安全整數，保留為純數字字串亦可由 Go json.Number/string 解析
+            return { ok: true, value: str };
+          }
+          return { ok: true, value: num };
+        }
+        case "IPAddress": {
+          const ipv4Regex = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+          if (!ipv4Regex.test(str)) {
+            return { ok: false, error: "IPAddress 必須為有效 IPv4 位址（例如 192.168.10.1）。" };
+          }
+          return { ok: true, value: str };
+        }
+        case "ObjectIdentifier": {
+          if (!/^\.?(\d+\.)+\d+$/.test(str)) {
+            return { ok: false, error: "ObjectIdentifier 必須為點分十進位格式（例如 .1.3.6.1.4.1）。" };
+          }
+          return { ok: true, value: str };
+        }
+        case "OctetString":
+        default:
+          return { ok: true, value: String(rawValue ?? "") };
+      }
+    }
+
+    function updateJsonPreview() {
+      const result = buildPayloadObject();
+      if (!result.ok) {
+        jsonPreview.textContent = `// 欄位驗證提示：${result.error}`;
+        return;
+      }
+      jsonPreview.textContent = JSON.stringify(result.payload, null, 2);
+    }
+
+    function setDialogStatus(text, isError) {
+      dialogStatus.textContent = text;
+      dialogStatus.classList.toggle("error", Boolean(isError));
+    }
+
+    async function detectWebBackend() {
+      if (window.location.protocol === "file:") {
+        return;
+      }
+      try {
+        const res = await fetch("/api/health", { cache: "no-store" });
+        if (!res.ok) {
+          return;
+        }
+        const data = await res.json();
+        if (data && data.ok && data.mode === "web") {
+          state.webMode = true;
+          webModeBadge.classList.remove("hidden");
+          listenerPanel.classList.remove("hidden");
+          liveSendControls.classList.remove("hidden");
+          sendTrapBtn.classList.remove("hidden");
+          applyListenerSuiteBtn.classList.remove("hidden");
+          runSuiteBtn.classList.remove("hidden");
+          await refreshListenerStatus();
+        }
+      } catch (_) {
+        // 離線或靜態伺服器模式，維持純解析與匯出 JSON 功能
+      }
+    }
+
+    function parseListenerHostPort() {
+      const addr = (state.listenerRunning && state.listenerAddr) || listenerAddrInput.value.trim();
+      const idx = addr.lastIndexOf(":");
+      if (idx <= 0) {
+        return null;
+      }
+      const rawHost = addr.slice(0, idx).replace(/^\[|\]$/g, "");
+      const portStr = addr.slice(idx + 1);
+      if (!rawHost || !/^\d+$/.test(portStr)) {
+        return null;
+      }
+      const port = Number(portStr);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        return null;
+      }
+      return {
+        host: rawHost === "0.0.0.0" ? "127.0.0.1" : rawHost,
+        port
+      };
+    }
+
+    function applyListenerAddressToForm() {
+      const parsed = parseListenerHostPort();
+      if (parsed) {
+        cfgTargetNms.value = parsed.host;
+        cfgTargetPort.value = String(parsed.port);
+        updateJsonPreview();
+      }
+    }
+
+    function setSuiteStatus(text, isError) {
+      suiteStatus.textContent = text;
+      suiteStatus.classList.toggle("error", Boolean(isError));
+    }
+
+    function serializeSuiteItem(item) {
+      return {
+        label: item.label,
+        enabled: Boolean(item.enabled),
+        count: Math.max(1, Number(item.count) || 1),
+        concurrency: Math.max(1, Number(item.concurrency) || 1),
+        interval_ms: Math.max(0, Number(item.interval_ms) || 0),
+        delay_ms: Math.max(0, Number(item.delay_ms) || 0),
+        payload: item.payload
+      };
+    }
+
+    function handleAddToSuite() {
+      const result = buildPayloadObject();
+      if (!result.ok) {
+        setDialogStatus(result.error, true);
+        return;
+      }
+
+      const count = Math.max(1, parseInt(cfgSendCount.value, 10) || 1);
+      const concurrency = Math.max(1, parseInt(cfgSendConcurrency.value, 10) || 1);
+      const intervalMs = Math.max(0, parseInt(cfgSendIntervalMs.value, 10) || 0);
+      const label = (state.activeTrapEntry && state.activeTrapEntry.name) || result.payload.trap_oid;
+
+      state.suiteItems.push({
+        label,
+        enabled: true,
+        count,
+        concurrency,
+        interval_ms: intervalMs,
+        delay_ms: 0,
+        payload: result.payload,
+        _statusText: "尚未執行",
+        _statusKind: "muted"
+      });
+
+      renderSuiteTable();
+      setDialogStatus(`已加入測試佇列「${label}」（目前佇列共 ${state.suiteItems.length} 筆）。`, false);
+      setSuiteStatus(`已加入劇本「${label}」，佇列共 ${state.suiteItems.length} 筆。`, false);
+    }
+
+    function updateSuiteCountChip() {
+      const total = state.suiteItems.length;
+      if (total === 0) {
+        suiteCountChip.textContent = "佇列：0 筆";
+        return;
+      }
+      const enabledCount = state.suiteItems.filter((item) => item.enabled !== false).length;
+      suiteCountChip.textContent = `佇列：${total} 筆（啟用 ${enabledCount} 筆）`;
+    }
+
+    function renderSuiteTable() {
+      updateSuiteCountChip();
+      suiteTableBody.textContent = "";
+
+      if (state.suiteItems.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 8;
+        cell.className = "empty";
+        cell.textContent = "測試佇列目前為空。請於上方 MIB 列表點擊「組裝劇本」並點選「加入測試佇列」，或點擊「匯入套件」。";
+        row.appendChild(cell);
+        suiteTableBody.appendChild(row);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      state.suiteItems.forEach((item, index) => {
+        const row = document.createElement("tr");
+        if (!item.enabled) {
+          row.classList.add("suite-row-disabled");
+        }
+
+        // 1. 啟用 checkbox
+        const enableCell = document.createElement("td");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "suite-checkbox";
+        checkbox.checked = Boolean(item.enabled);
+        checkbox.setAttribute("aria-label", `啟用劇本 ${item.label}`);
+        checkbox.addEventListener("change", (e) => {
+          item.enabled = e.target.checked;
+          row.classList.toggle("suite-row-disabled", !item.enabled);
+          updateSuiteCountChip();
+        });
+        enableCell.appendChild(checkbox);
+        row.appendChild(enableCell);
+
+        // 2. 劇本名稱 & Trap OID
+        const nameCell = document.createElement("td");
+        const labelDiv = document.createElement("div");
+        labelDiv.className = "name";
+        labelDiv.textContent = item.label || "(未命名劇本)";
+        const oidDiv = document.createElement("div");
+        oidDiv.className = "oid";
+        oidDiv.textContent = (item.payload && item.payload.trap_oid) || "-";
+        nameCell.appendChild(labelDiv);
+        nameCell.appendChild(oidDiv);
+        row.appendChild(nameCell);
+
+        // 3. 目標 NMS:Port
+        const targetHost = (item.payload && item.payload.target_nms) || "-";
+        const targetPort = (item.payload && item.payload.target_port) || 162;
+        row.appendChild(createCell(`${targetHost}:${targetPort}`, "oid"));
+
+        // 4. 次數 (count)
+        const countCell = document.createElement("td");
+        const countInput = document.createElement("input");
+        countInput.type = "number";
+        countInput.className = "suite-num-input";
+        countInput.min = "1";
+        countInput.max = "100000";
+        countInput.value = String(item.count || 1);
+        countInput.setAttribute("aria-label", `${item.label} 發送次數`);
+        countInput.addEventListener("change", (e) => {
+          const val = Math.max(1, parseInt(e.target.value, 10) || 1);
+          item.count = val;
+          e.target.value = String(val);
+        });
+        countCell.appendChild(countInput);
+        row.appendChild(countCell);
+
+        // 5. 併發 (concurrency)
+        const concCell = document.createElement("td");
+        const concInput = document.createElement("input");
+        concInput.type = "number";
+        concInput.className = "suite-num-input";
+        concInput.min = "1";
+        concInput.max = "500";
+        concInput.value = String(item.concurrency || 1);
+        concInput.setAttribute("aria-label", `${item.label} 併發數`);
+        concInput.addEventListener("change", (e) => {
+          const val = Math.max(1, parseInt(e.target.value, 10) || 1);
+          item.concurrency = val;
+          e.target.value = String(val);
+        });
+        concCell.appendChild(concInput);
+        row.appendChild(concCell);
+
+        // 6. 延遲 ms (delay_ms)
+        const delayCell = document.createElement("td");
+        const delayInput = document.createElement("input");
+        delayInput.type = "number";
+        delayInput.className = "suite-num-input";
+        delayInput.min = "0";
+        delayInput.max = "600000";
+        delayInput.value = String(item.delay_ms || 0);
+        delayInput.setAttribute("aria-label", `${item.label} 延遲毫秒`);
+        delayInput.addEventListener("change", (e) => {
+          const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+          item.delay_ms = val;
+          e.target.value = String(val);
+        });
+        delayCell.appendChild(delayInput);
+        row.appendChild(delayCell);
+
+        // 7. 執行結果狀態
+        const statusCell = document.createElement("td");
+        const kind = item._statusKind || "muted";
+        statusCell.className = kind === "ok"
+          ? "suite-status-ok"
+          : (kind === "err" ? "suite-status-err" : "suite-status-muted");
+        statusCell.textContent = item._statusText || "尚未執行";
+        row.appendChild(statusCell);
+
+        // 8. 操作 (上移 / 下移 / 移除)
+        const actionCell = document.createElement("td");
+        const actionWrap = document.createElement("div");
+        actionWrap.className = "suite-row-actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "btn btn-sm";
+        upBtn.textContent = "上移";
+        upBtn.disabled = index === 0;
+        upBtn.addEventListener("click", () => {
+          if (index > 0) {
+            const temp = state.suiteItems[index - 1];
+            state.suiteItems[index - 1] = state.suiteItems[index];
+            state.suiteItems[index] = temp;
+            renderSuiteTable();
+          }
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "btn btn-sm";
+        downBtn.textContent = "下移";
+        downBtn.disabled = index === state.suiteItems.length - 1;
+        downBtn.addEventListener("click", () => {
+          if (index < state.suiteItems.length - 1) {
+            const temp = state.suiteItems[index + 1];
+            state.suiteItems[index + 1] = state.suiteItems[index];
+            state.suiteItems[index] = temp;
+            renderSuiteTable();
+          }
+        });
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn btn-sm btn-danger-ghost";
+        removeBtn.textContent = "移除";
+        removeBtn.addEventListener("click", () => {
+          state.suiteItems.splice(index, 1);
+          renderSuiteTable();
+        });
+
+        actionWrap.appendChild(upBtn);
+        actionWrap.appendChild(downBtn);
+        actionWrap.appendChild(removeBtn);
+        actionCell.appendChild(actionWrap);
+        row.appendChild(actionCell);
+
+        frag.appendChild(row);
+      });
+
+      suiteTableBody.appendChild(frag);
+    }
+
+    function applyListenerAddressToSuite() {
+      const parsed = parseListenerHostPort();
+      if (!parsed) {
+        setSuiteStatus("無法解析本機監聽位址，請確認格式為 IP:Port（例如 127.0.0.1:1162）。", true);
+        return;
+      }
+      if (state.suiteItems.length === 0) {
+        setSuiteStatus("佇列目前為空，無可套用的劇本。", true);
+        return;
+      }
+      for (const item of state.suiteItems) {
+        if (!item.payload) {
+          item.payload = {};
+        }
+        item.payload.target_nms = parsed.host;
+        item.payload.target_port = parsed.port;
+      }
+      renderSuiteTable();
+      setSuiteStatus(`已將佇列中全部 ${state.suiteItems.length} 筆劇本目標更新為 ${parsed.host}:${parsed.port}。`, false);
+    }
+
+    function handleExportSuite() {
+      if (state.suiteItems.length === 0) {
+        setSuiteStatus("佇列目前為空，請先加入至少一筆劇本再匯出。", true);
+        return;
+      }
+      const suiteName = suiteNameInput.value.trim() || "自訂多劇本測試套件";
+      const suiteObj = {
+        name: suiteName,
+        mode: suiteModeSelect.value === "sequential" ? "sequential" : "parallel",
+        items: state.suiteItems.map(serializeSuiteItem)
+      };
+
+      const text = JSON.stringify(suiteObj, null, 2) + "\n";
+      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeName = suiteName.replace(/[\\/:*?"<>|\s]+/g, "_") || "trap_suite";
+      a.href = url;
+      a.download = `${safeName}.suite.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setSuiteStatus(`已匯出多劇本套件 ${safeName}.suite.json（共 ${suiteObj.items.length} 筆）。`, false);
+    }
+
+    async function handleImportSuite(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+
+        if (parsed && Array.isArray(parsed.items)) {
+          if (typeof parsed.name === "string" && parsed.name.trim()) {
+            suiteNameInput.value = parsed.name.trim();
+          }
+          if (parsed.mode === "parallel" || parsed.mode === "sequential") {
+            suiteModeSelect.value = parsed.mode;
+          }
+
+          const defaults = (parsed.defaults && typeof parsed.defaults === "object") ? parsed.defaults : {};
+          const importedItems = parsed.items
+            .filter((it) => it && it.payload && typeof it.payload === "object")
+            .map((it) => {
+              const mergedPayload = Object.assign({}, it.payload);
+              if (!mergedPayload.target_nms && defaults.target_nms) {
+                mergedPayload.target_nms = defaults.target_nms;
+              }
+              if ((!mergedPayload.target_port || mergedPayload.target_port === 0) && defaults.target_port) {
+                mergedPayload.target_port = defaults.target_port;
+              }
+              if (!mergedPayload.local_bind_ip && defaults.local_bind_ip) {
+                mergedPayload.local_bind_ip = defaults.local_bind_ip;
+              }
+              if (!mergedPayload.community && defaults.community) {
+                mergedPayload.community = defaults.community;
+              }
+              if (!mergedPayload.version && defaults.version) {
+                mergedPayload.version = defaults.version;
+              }
+              return {
+                label: (typeof it.label === "string" && it.label.trim()) || mergedPayload.trap_oid || "未命名劇本",
+                enabled: it.enabled !== false,
+                count: Math.max(1, Number(it.count) || 1),
+                concurrency: Math.max(1, Number(it.concurrency) || 1),
+                interval_ms: Math.max(0, Number(it.interval_ms) || 0),
+                delay_ms: Math.max(0, Number(it.delay_ms) || 0),
+                payload: mergedPayload,
+                _statusText: "尚未執行",
+                _statusKind: "muted"
+              };
+            });
+
+          if (importedItems.length === 0) {
+            setSuiteStatus("匯入失敗：套件 JSON 中沒有有效的劇本項目。", true);
+            return;
+          }
+
+          state.suiteItems = importedItems;
+          renderSuiteTable();
+          setSuiteStatus(`已從 ${file.name} 匯入 ${importedItems.length} 筆測試劇本。`, false);
+        } else if (parsed && typeof parsed === "object" && typeof parsed.trap_oid === "string") {
+          const baseName = file.name.replace(/\.json$/i, "") || parsed.trap_oid;
+          state.suiteItems.push({
+            label: baseName,
+            enabled: true,
+            count: 1,
+            concurrency: 1,
+            interval_ms: 0,
+            delay_ms: 0,
+            payload: parsed,
+            _statusText: "尚未執行",
+            _statusKind: "muted"
+          });
+          renderSuiteTable();
+          setSuiteStatus(`已將單一劇本 ${file.name} 加入測試佇列（目前共 ${state.suiteItems.length} 筆）。`, false);
+        } else {
+          setSuiteStatus("匯入失敗：JSON 格式不符合 TrapSuite（.suite.json）或單一 TrapPayload 規範。", true);
+        }
+      } catch (err) {
+        setSuiteStatus(`匯入 JSON 失敗：${err.message || err}`, true);
+      } finally {
+        importSuiteInput.value = "";
+      }
+    }
+
+    function handleClearSuite() {
+      state.suiteItems = [];
+      renderSuiteTable();
+      setSuiteStatus("已清空測試佇列。", false);
+    }
+
+    async function handleRunSuite() {
+      if (state.suiteItems.length === 0) {
+        setSuiteStatus("測試佇列為空，請先加入至少一筆劇本。", true);
+        return;
+      }
+
+      const enabledItems = state.suiteItems.filter((item) => item.enabled !== false);
+      if (enabledItems.length === 0) {
+        setSuiteStatus("佇列中沒有已啟用的劇本，請至少勾選一筆。", true);
+        return;
+      }
+
+      const suitePayload = {
+        name: suiteNameInput.value.trim() || "自訂多劇本測試套件",
+        mode: suiteModeSelect.value === "sequential" ? "sequential" : "parallel",
+        items: state.suiteItems.map(serializeSuiteItem)
+      };
+
+      runSuiteBtn.disabled = true;
+      setSuiteStatus(`正在以 ${suitePayload.mode} 模式執行 ${enabledItems.length} 個劇本...`, false);
+
+      for (const item of state.suiteItems) {
+        if (item.enabled) {
+          item._statusText = "執行中...";
+          item._statusKind = "muted";
+        } else {
+          item._statusText = "已停用（略過）";
+          item._statusKind = "muted";
+        }
+      }
+      renderSuiteTable();
+
+      try {
+        const res = await fetch("/api/send-suite", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(suitePayload)
+        });
+        const data = await res.json();
+
+        if (Array.isArray(data.results)) {
+          for (const r of data.results) {
+            const targetItem = state.suiteItems[r.index];
+            if (!targetItem) {
+              continue;
+            }
+            const itemMs = typeof r.duration_ms === "number" ? r.duration_ms.toFixed(1) : "0";
+            if (r.ok) {
+              targetItem._statusText = `成功 ${r.success}/${r.total}｜${itemMs} ms`;
+              targetItem._statusKind = "ok";
+            } else {
+              const errMsg = (r.errors && r.errors[0]) || "發送失敗";
+              targetItem._statusText = `失敗 ${r.success}/${r.total}｜${errMsg}`;
+              targetItem._statusKind = "err";
+            }
+          }
+        } else if (!res.ok || !data.ok) {
+          for (const item of state.suiteItems) {
+            if (item.enabled) {
+              item._statusText = `錯誤：${data.error || "執行失敗"}`;
+              item._statusKind = "err";
+            }
+          }
+        }
+
+        renderSuiteTable();
+
+        const totalMs = typeof data.duration_ms === "number" ? data.duration_ms.toFixed(1) : "0";
+        if (!res.ok || !data.ok) {
+          const detail = data.error || `失敗 ${data.total_failed || 0} 筆`;
+          setSuiteStatus(`多劇本執行完成但有錯誤（成功 ${data.total_sent || 0}、失敗 ${data.total_failed || 0}，耗時 ${totalMs} ms）：${detail}`, true);
+        } else {
+          setSuiteStatus(`多劇本執行成功（${data.mode || suitePayload.mode}）：共 ${data.total_items} 個劇本、發送 ${data.total_sent} 筆（耗時 ${totalMs} ms）。`, false);
+        }
+
+        if (state.listenerRunning) {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          await refreshListenerStatus();
+        }
+      } catch (err) {
+        for (const item of state.suiteItems) {
+          if (item.enabled && item._statusText === "執行中...") {
+            item._statusText = `呼叫 API 失敗`;
+            item._statusKind = "err";
+          }
+        }
+        renderSuiteTable();
+        setSuiteStatus(`呼叫本機多劇本發送 API 失敗：${err.message || err}`, true);
+      } finally {
+        runSuiteBtn.disabled = false;
+      }
+    }
+
+    async function handleSendTrap() {
+      const result = buildPayloadObject();
+      if (!result.ok) {
+        setDialogStatus(result.error, true);
+        return;
+      }
+
+      const count = Math.max(1, Number(cfgSendCount.value) || 1);
+      const concurrency = Math.max(1, Number(cfgSendConcurrency.value) || 1);
+      const intervalMs = Math.max(0, Number(cfgSendIntervalMs.value) || 0);
+
+      sendTrapBtn.disabled = true;
+      setDialogStatus("正在透過本機 Go 引擎發送 SNMP Trap...", false);
+
+      try {
+        const res = await fetch("/api/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            payload: result.payload,
+            count,
+            concurrency,
+            interval_ms: intervalMs
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          const detail = data.error || (data.errors && data.errors[0]) || "發送失敗";
+          setDialogStatus(`發送失敗（成功 ${data.success || 0} / ${data.total || count}）：${detail}`, true);
+        } else {
+          const ms = typeof data.duration_ms === "number" ? data.duration_ms.toFixed(1) : "0";
+          setDialogStatus(`發送成功：${data.success} / ${data.total} 筆（耗時 ${ms} ms）`, false);
+        }
+        if (state.listenerRunning) {
+          setTimeout(refreshListenerStatus, 150);
+        }
+      } catch (err) {
+        setDialogStatus(`呼叫本機發送 API 失敗：${err.message || err}`, true);
+      } finally {
+        sendTrapBtn.disabled = false;
+      }
+    }
+
+    async function handleStartListener() {
+      const addr = listenerAddrInput.value.trim() || "127.0.0.1:1162";
+      startListenerBtn.disabled = true;
+      try {
+        const res = await fetch("/api/listener/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ listen_addr: addr })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          listenerStatusText.textContent = `啟動監聽失敗：${data.error || "未知錯誤"}`;
+          startListenerBtn.disabled = false;
+          return;
+        }
+        renderListenerStatus(data);
+        startListenerPolling();
+      } catch (err) {
+        listenerStatusText.textContent = `啟動監聽失敗：${err.message || err}`;
+        startListenerBtn.disabled = false;
+      }
+    }
+
+    async function handleStopListener() {
+      stopListenerBtn.disabled = true;
+      try {
+        const res = await fetch("/api/listener/stop", { method: "POST" });
+        const data = await res.json();
+        stopListenerPolling();
+        renderListenerStatus(data);
+      } catch (err) {
+        listenerStatusText.textContent = `停止監聽失敗：${err.message || err}`;
+      }
+    }
+
+    async function handleClearListener() {
+      try {
+        const res = await fetch("/api/listener/clear", { method: "POST" });
+        const data = await res.json();
+        renderListenerStatus(data);
+      } catch (err) {
+        listenerStatusText.textContent = `清除紀錄失敗：${err.message || err}`;
+      }
+    }
+
+    async function refreshListenerStatus() {
+      if (!state.webMode) {
+        return;
+      }
+      try {
+        const res = await fetch("/api/listener/status", { cache: "no-store" });
+        if (!res.ok) {
+          return;
+        }
+        const data = await res.json();
+        renderListenerStatus(data);
+        if (data.running) {
+          startListenerPolling();
+        } else {
+          stopListenerPolling();
+        }
+      } catch (_) {
+        // 忽略暫時性輪詢錯誤
+      }
+    }
+
+    function startListenerPolling() {
+      if (state.listenerTimer) {
+        return;
+      }
+      state.listenerTimer = setInterval(refreshListenerStatus, 1500);
+    }
+
+    function stopListenerPolling() {
+      if (state.listenerTimer) {
+        clearInterval(state.listenerTimer);
+        state.listenerTimer = null;
+      }
+    }
+
+    function renderListenerStatus(data) {
+      state.listenerRunning = Boolean(data && data.running);
+      state.listenerAddr = (data && data.listen_addr) || "";
+
+      startListenerBtn.disabled = state.listenerRunning;
+      stopListenerBtn.disabled = !state.listenerRunning;
+      listenerAddrInput.disabled = state.listenerRunning;
+
+      if (state.listenerRunning) {
+        listenerStatusText.textContent = `監聽中：${state.listenerAddr}（已收到 ${(data.traps || []).length} 筆 Trap，自動即時更新）`;
+      } else {
+        listenerStatusText.textContent = "監聽器尚未啟動。啟動後可直接將 Trap 目標指向本機監聽位址進行自收驗證。";
+      }
+
+      const traps = (data && data.traps) || [];
+      listenerLogBody.textContent = "";
+      if (traps.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "empty";
+        cell.textContent = "尚未收到任何 SNMP Trap 封包。";
+        row.appendChild(cell);
+        listenerLogBody.appendChild(row);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const item of traps) {
+        const row = document.createElement("tr");
+        row.appendChild(createCell(`#${item.seq}`, "name"));
+        row.appendChild(createCell(item.received_at, "type"));
+        row.appendChild(createCell(`${item.source} (${item.version} / ${item.community})`, "source"));
+        row.appendChild(createCell(item.trap_oid || "-", "oid"));
+
+        const vbCell = document.createElement("td");
+        const ul = document.createElement("ul");
+        ul.className = "varbind-list";
+        for (const vb of item.varbinds || []) {
+          const li = document.createElement("li");
+          li.textContent = `[${vb.index}] ${vb.oid} (${vb.type}) = ${vb.value}`;
+          ul.appendChild(li);
+        }
+        vbCell.appendChild(ul);
+        row.appendChild(vbCell);
+        frag.appendChild(row);
+      }
+      listenerLogBody.appendChild(frag);
     }
   </script>
 </body>

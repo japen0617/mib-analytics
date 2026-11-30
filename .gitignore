@@ -1,3 +1,17 @@
+# 測試用 MIB 檔案與 MIB 資料夾（不納入版控）
+*.mib
+*.MIB
+mibs/
+
+# 編譯產出的單一執行檔（僅忽略根目錄產出，避免誤忽略 cmd/trap-sim 目錄）
+/trap-sim
+/trap-sim-*
+/trap-sim.exe
+/dist/
+
+# 系統、Node/Vercel 與暫存檔案
 .DS_Store
 node_modules/
 .vercel/
+*.log
+*.tmp

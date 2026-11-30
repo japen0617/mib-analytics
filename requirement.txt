@@ -1,0 +1,48 @@
+# ==============================================================================
+# SNMP Trap 模擬器（Go 語言單一執行檔版）- 首次建置與部署環境需求清單
+# ==============================================================================
+# 說明：
+#   本專案採用 Go 語言開發（非 Python 專案，無需建立 venv 或執行 pip install），
+#   提供兩種使用／部署方式，讓「有裝 Go」與「沒有裝 Go」的開發者／測試人員
+#   可依環境自行選擇：
+#     - 方案一（有 Go 環境）：使用標準 Go 指令從原始碼下載相依套件並編譯。
+#     - 方案二（無 Go 環境）：直接下載預編譯的單一靜態執行檔（零外部依賴），
+#       或單獨雙擊 mib-oid-viewer.html 離線解析 MIB 與匯出劇本。
+# ==============================================================================
+
+[1. 方案一：已安裝 Go 的開發者（從原始碼建置）]
+- Go 工具鏈：Go >= 1.26.2（需對應 go.mod 宣告版本；本專案已於 go1.26.2 darwin/arm64 驗證）
+- Git（若需從版本庫拉取原始碼）
+- Go 模組相依套件（由 go.mod 與 go.sum 鎖定管理）：
+  - github.com/gosnmp/gosnmp v1.47.0
+
+建置步驟（使用標準本地建置，不需執行遠端 go install）：
+1) 下載相依模組（首次建置需可存取 Go Module Proxy 或備妥快取）：
+   go mod download
+
+2) 執行單元與本機迴路驗證測試：
+   go test -count=1 -v ./...
+
+3) 編譯本機單一靜態執行檔（內嵌 mib-oid-viewer.html）：
+   CGO_ENABLED=0 go build -o trap-sim ./cmd/trap-sim
+
+4) （選用）使用打包腳本一次編譯五大平台執行檔至 dist/（供分發給無 Go 環境者）：
+   ./scripts/build-all.sh
+
+[2. 方案二：未安裝 Go 的開發者／測試人員（免環境直接用）]
+- 編譯端工具鏈需求：無（直接下載 GitHub Releases 對應平台的單一執行檔即可）
+- 目標執行檔清單（透過 ./scripts/build-all.sh 產出）：
+  - macOS Apple Silicon：trap-sim-darwin-arm64
+  - macOS Intel：trap-sim-darwin-amd64
+  - Linux x86_64：trap-sim-linux-amd64
+  - Linux ARM64：trap-sim-linux-arm64
+  - Windows x86_64：trap-sim-windows-amd64.exe
+- 執行準備：macOS / Linux 下載後執行 chmod +x <檔名> 即可直接執行，無任何 libc、Python 或 Node.js 依賴。
+- 僅需離線解析 MIB 與匯出 JSON／.suite.json：僅需現代瀏覽器，直接雙擊開啟 mib-oid-viewer.html。
+
+[3. 目標測試機執行期環境與網路權限需求]
+- Web UI 模式（-web）：需具備現代瀏覽器（Chrome / Edge / Firefox / Safari），並允許存取本機綁定埠（例如 127.0.0.1:8080）。
+- UDP 傳輸與監聽權限：
+  - 發送目標為遠端 NMS（通常為 UDP 162）時，需確認本機防火牆允許對目標 UDP 埠送出封包。
+  - 若使用本機監聽驗證模式（-listen 或 Web UI 監聽面板）綁定特權埠（< 1024，如 UDP 162），在 Linux / macOS 需使用 root/sudo 權限或改用高埠（預設範例為 127.0.0.1:1162）。
+  - 若劇本指定 local_bind_ip 模擬多台不同來源 IP 的設備，該 IP 必須已預先設定於本機網路介面上（例如 IP Alias）。
